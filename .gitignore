@@ -6,3 +6,6 @@
 /fuzz/artifacts
 /.agents
 /.oms
+/web/node_modules
+/web/.svelte-kit
+/web/build
