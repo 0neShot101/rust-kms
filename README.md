@@ -21,11 +21,19 @@
 
 ---
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/web-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/web-light.png">
+    <img alt="The web interface, listing machines with their product, license status and last request" src="./assets/web-light.png" width="900">
+  </picture>
+</p>
+
 ## Overview
 
 rust-kms answers the activation requests that volume-licensed Windows and Office installations send to a Key Management Service host. It is a Rust rewrite of [Py-KMS](https://github.com/Py-KMS-Organization/py-kms) and ships two programs: **kms-server**, which answers requests, and **kms-client**, which sends one and verifies the reply.
 
-Py-KMS needs a Python installation, starts an unbounded thread for each connection, and by default never times a client out. This rewrite is one self-contained executable with limits on message size, connection count and idle time. It leaves out the Py-KMS web interface; if you need that, use the original.
+Py-KMS needs a Python installation, starts an unbounded thread for each connection, and by default never times a client out. This rewrite is one self-contained executable with limits on message size, connection count and idle time. The Py-KMS web interface is here too, rebuilt with SvelteKit and served by the same executable.
 
 This project is meant for test labs and for studying the protocol. It does not grant a license: you still need valid licenses for the products you activate.
 
@@ -37,6 +45,7 @@ This project is meant for test labs and for studying the protocol. It does not g
 - **Bounded resources**: oversized messages are refused, idle connections are closed, and connections are capped both in total and for each address.
 - **Stable identity**: with a database, the generated ePIDs and hardware ID survive restarts, as they would on a real KMS host.
 - **Client ledger**: optionally records each client in SQLite, using the same schema as Py-KMS so existing databases keep working. It holds up to 10,000 clients and forgets those that stop calling.
+- **Web interface**: optionally shows recorded clients and the product list with its setup keys, with search, filters and a dark theme.
 - **Container friendly**: every main option has an environment variable, and SIGTERM stops the server cleanly.
 
 ## Table of Contents
@@ -45,6 +54,7 @@ This project is meant for test labs and for studying the protocol. It does not g
 - [How It Works](#how-it-works)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Web Interface](#web-interface)
 - [Configuration](#configuration)
 - [Compatibility](#compatibility)
 - [Project Structure](#project-structure)
@@ -81,6 +91,7 @@ graph LR
     D --> F[Response]
     F --> A
     D -.->|optional| G[(SQLite ledger)]
+    G -.-> H[Web interface]
 ```
 
 The versions differ in how they protect a message:
@@ -104,11 +115,18 @@ git clone https://github.com/0neShot101/rust-kms.git && cd rust-kms
 cargo build --release
 ```
 
+That leaves out the web interface, which needs [Bun](https://bun.sh) while building, but not while running:
+
+```bash
+cd web && bun install && bun run build && cd ..
+cargo build --release --features web
+```
+
 The programs are `target/release/kms-server` and `target/release/kms-client`, with an `.exe` suffix on Windows. Copy them wherever you like, since they read no other files.
 
 ### Docker
 
-The image is built on Alpine, runs as an unprivileged user, and contains only the server.
+The image is built on Alpine, runs as an unprivileged user, and contains only the server with its web interface.
 
 ```bash
 docker build -t rust-kms .
@@ -154,11 +172,37 @@ kms-client 192.168.1.10 1688 --product "Office LTSC Professional Plus 2024"
 |---|---|---|
 | `IP` | `127.0.0.1` | Address or hostname of the server |
 | `PORT` | `1688` | TCP port of the server |
-| `-p`, `--product` | `Windows 10/11 Enterprise` | Product to request, which also decides the protocol version |
+| `-p`, `--product` | `Windows 10/11 Enterprise` | Product to request, by full name or by a Py-KMS mode such as `Office2019` |
 | `--list` | off | Prints every known product and exits |
 | `-c`, `--cmid` | random | Client machine ID to report |
 | `-n`, `--name` | `KMS-CLIENT` | Machine name to report, up to 63 characters |
 | `-t`, `--timeout` | `10` | Seconds to wait for the server |
+
+## Web Interface
+
+The web interface shows which machines have asked for activation, their last reported license status, and every product with its KMS client setup key. It is off by default and needs a database:
+
+```bash
+kms-server --sqlite clients.db --web
+```
+
+Open `http://127.0.0.1:8080`. The client list refreshes itself every ten seconds.
+
+The pages have no login and show the names and addresses of your machines, so they are served only to your own computer unless you choose another address. In Docker, publish the port to your own computer only:
+
+```bash
+docker run -d --name rust-kms -p 1688:1688 -p 127.0.0.1:8080:8080 -v kms-data:/data -e KMS_SQLITE=clients.db -e KMS_WEB=0.0.0.0:8080 rust-kms
+```
+
+| Path | Purpose |
+|---|---|
+| `/` | Recorded clients |
+| `/products` | Products and their setup keys |
+| `/license` | License of this project |
+| `/api/clients` | Recorded clients as JSON |
+| `/api/products` | Products as JSON |
+| `/livez` | Answers `OK` while the server runs |
+| `/readyz` | Answers `OK` while the database can be read |
 
 ## Configuration
 
@@ -178,10 +222,13 @@ Command-line options take precedence over environment variables.
 | `-s`, `--sqlite` | `KMS_SQLITE` | off | Database file for the client ledger and the generated identity, `pykms_database.db` if no name is given |
 | `--client-days` | `KMS_CLIENT_DAYS` | `30` | Days to remember clients that stop calling |
 | `--list-clients` | none | off | Prints the recorded clients and exits |
+| `--web` | `KMS_WEB` | off | Address of the web interface, `127.0.0.1:8080` if none is given. Only in builds with the `web` feature |
 | `-t`, `--timeout` | `KMS_TIMEOUT` | `30` | Seconds a connection may stay idle |
 | `--max-connections` | `KMS_MAX_CONNECTIONS` | `256` | Connections served at once |
 | `--max-per-address` | `KMS_MAX_PER_ADDRESS` | `64` | Connections one address may hold at once, counting an IPv6 /64 network as one address |
-| `-V`, `--log-level` | `KMS_LOG_LEVEL` | `info` | `off`, `error`, `warn`, `info`, `debug` or `trace` |
+| `-V`, `--log-level` | `KMS_LOG_LEVEL` | `info` | `off`, `error`, `warn`, `info`, `debug` or `trace`. The Py-KMS names also work |
+| `-F`, `--log-file` | `KMS_LOG_FILE` | none | File that receives a copy of the log |
+| `-S`, `--log-size` | `KMS_LOG_SIZE` | unlimited | Megabytes after which the log file starts over, keeping one old file |
 
 Without a database, the generated ePIDs and hardware ID last until the server stops.
 
@@ -191,9 +238,9 @@ The codec is tested against requests and responses captured from Py-KMS, and the
 
 These Py-KMS features are not included:
 
-- The web interface
 - DNS discovery in the test client
-- Log files, since the server logs to standard error
+- The modes of `-F`, such as `STDOUT`, since the log always goes to the terminal
+- Asynchronous messages (`-y`)
 - The `connect` subcommand, whose extra addresses are now set with `--listen`
 
 ## Project Structure
@@ -209,6 +256,8 @@ rust-kms/
 ├── data/
 │   └── KmsDataBase.xml  Product database from Py-KMS
 ├── fuzz/                Fuzz target for the network parsers
+├── web/                 SvelteKit web interface
+├── DESIGN.md            Design rules for the web interface
 └── Dockerfile           Alpine image for the server
 ```
 
@@ -216,7 +265,9 @@ rust-kms/
 
 | Command | Purpose |
 |---|---|
-| `cargo test --workspace` | Runs every test, including the ones over real sockets |
+| `cargo test --workspace` | Runs every test, including the ones over real sockets. Add `--all-features` to include the web interface |
+| `bun run dev` | In `web/`, starts the interface with live reloading against a server on port 8080 |
+| `bun run check` | In `web/`, checks the types |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Runs the strict lints |
 | `cargo fmt --all` | Formats the code |
 | `cargo run --release -p kms-core --example throughput` | Times one request and response for each protocol version |
