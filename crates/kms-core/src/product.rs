@@ -35,6 +35,10 @@ pub(crate) struct HostKey {
 pub struct Sku {
     pub id: Uuid,
     pub name: String,
+    /// The products it is counted with, such as `Windows Server 2022`.
+    pub group: String,
+    /// The KMS client setup key Microsoft publishes for this edition.
+    pub setup_key: Option<String>,
     pub application_id: Uuid,
     pub counted_id: Uuid,
     pub protocol: u16,
@@ -145,10 +149,16 @@ fn parse_sku(node: Node<'_, '_>) -> Result<Sku> {
         .or_else(|| item.attribute("DefaultKmsprotocol"))
         .unwrap_or("6.0");
     let required_clients = item.attribute("NCountPolicy").unwrap_or("25");
+    let is_published = node.attribute("IsGeneratedGvlk") != Some("true");
+    let setup_key = node
+        .attribute("Gvlk")
+        .filter(|key| is_published && !key.is_empty());
 
     Ok(Sku {
         id: parse(node, "Id")?,
         name: text(node, "DisplayName")?.to_owned(),
+        group: text(item, "DisplayName")?.to_owned(),
+        setup_key: setup_key.map(ToOwned::to_owned),
         application_id: parse(application, "Id")?,
         counted_id: parse(item, "Id")?,
         protocol: convert("DefaultKmsProtocol", protocol.trim_end_matches(".0"))?,

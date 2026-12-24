@@ -3,6 +3,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use clap::Parser;
+use kms_client::Connection;
 use kms_core::{ProductDatabase, Uuid};
 
 /// Sends one activation request to a KMS server and prints the verified answer.
@@ -17,8 +18,14 @@ struct Args {
     #[arg(default_value_t = 1688)]
     port: u16,
 
-    /// Product to request, as printed by --list.
-    #[arg(short, long, default_value = "Windows 10/11 Enterprise")]
+    /// Product to request, as printed by --list, or a Py-KMS mode such as Office2019.
+    #[arg(
+        short,
+        long,
+        short_alias = 'm',
+        alias = "mode",
+        default_value = "Windows 10/11 Enterprise"
+    )]
     product: String,
 
     /// Print every known product and exit.
@@ -58,21 +65,22 @@ fn run(args: &Args) -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
-    let sku = products
-        .skus()
-        .iter()
-        .find(|sku| sku.name.eq_ignore_ascii_case(&args.product))
+    let sku = kms_client::find_product(&products, &args.product)
         .ok_or_else(|| format!("unknown product {:?}, see --list", args.product))?;
     let client_id = args
         .cmid
         .unwrap_or_else(|| Uuid::from_bytes(rand::random()));
 
     let request = kms_client::describe(sku, client_id, &args.name)?;
-    let response = kms_client::activate(
-        (args.ip.as_str(), args.port),
-        request,
-        Duration::from_secs(args.timeout),
-    )?;
+
+    println!("--> connecting to {} port {}", args.ip, args.port);
+    let timeout = Duration::from_secs(args.timeout);
+    let connection = Connection::open((args.ip.as_str(), args.port), timeout)?;
+    println!("<-- connected, KMS interface accepted");
+
+    println!("--> requesting activation of {}", sku.name);
+    let response = connection.activate(request)?;
+    println!("<-- answer received and verified\n");
 
     println!("product:             {} (KMS v{})", sku.name, sku.protocol);
     println!("client machine ID:   {client_id}");
