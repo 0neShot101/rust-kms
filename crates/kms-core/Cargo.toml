@@ -1,0 +1,18 @@
+[package]
+name = "kms-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "KMS v4/v5/v6 wire protocol, crypto, and product data"
+
+[dependencies]
+hmac = "0.12"
+rand = "0.8"
+roxmltree = "0.20"
+sha2 = "0.10"
+thiserror = "2"
+uuid = { version = "1", features = ["macro-diagnostics"] }
+
+[lints]
+workspace = true
