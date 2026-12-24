@@ -66,8 +66,6 @@
 	}
 
 	.count {
-		display: inline-block;
-		min-width: 3ch;
 		margin-left: 4px;
 		color: var(--muted);
 		font-weight: 400;

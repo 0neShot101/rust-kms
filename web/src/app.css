@@ -61,6 +61,11 @@ td {
 	vertical-align: top;
 }
 
+th:last-child,
+td:last-child {
+	padding-right: 0;
+}
+
 th {
 	color: var(--muted);
 	font-size: 12px;
@@ -86,6 +91,7 @@ code {
 .secondary {
 	color: var(--muted);
 	font-size: 12px;
+	line-height: 18px;
 }
 
 .visually-hidden {

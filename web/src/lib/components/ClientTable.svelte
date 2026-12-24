@@ -33,7 +33,7 @@
 					<code class="secondary">{client.id}</code>
 				</td>
 
-				<td data-label="Product">{client.product}</td>
+				<td data-label="Product" class="product">{client.product}</td>
 
 				<td
 					class={{
@@ -60,7 +60,7 @@
 
 				<td data-label="Requests" class="number">{client.requests}</td>
 
-				<td data-label="Server ePID">
+				<td data-label="Server ePID" class="host">
 					<code class="epid secondary">{client.epid}</code>
 				</td>
 			</tr>
@@ -74,12 +74,13 @@
 		overflow-wrap: anywhere;
 	}
 
-	.machine code {
-		white-space: nowrap;
-	}
-
+	.machine code,
 	.address {
 		display: block;
+	}
+
+	.machine code {
+		white-space: nowrap;
 	}
 
 	.activated,
@@ -95,6 +96,10 @@
 	@media (min-width: 1281px) {
 		.machine {
 			width: 290px;
+		}
+
+		.product {
+			min-width: 236px;
 		}
 
 		.status,
@@ -132,9 +137,18 @@
 			font-weight: 400;
 		}
 
+		.host,
 		.machine,
 		.status {
 			display: block;
+		}
+
+		.host::before {
+			display: block;
+		}
+
+		.machine,
+		.status {
 			grid-row: 1;
 			padding-bottom: 6px;
 		}

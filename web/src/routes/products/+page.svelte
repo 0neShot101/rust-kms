@@ -40,6 +40,6 @@
 	.list {
 		display: grid;
 		gap: 16px;
-		max-width: 960px;
+		max-width: 760px;
 	}
 </style>
