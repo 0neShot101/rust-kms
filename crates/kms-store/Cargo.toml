@@ -1,0 +1,15 @@
+[package]
+name = "kms-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "SQLite activation ledger for the Rust KMS server"
+
+[dependencies]
+kms-core = { path = "../kms-core" }
+rusqlite = { version = "0.41", features = ["bundled"] }
+thiserror = "2"
+
+[lints]
+workspace = true
