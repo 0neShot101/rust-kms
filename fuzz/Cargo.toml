@@ -1,0 +1,21 @@
+[package]
+name = "kms-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+kms-core = { path = "../crates/kms-core" }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "parsers"
+path = "fuzz_targets/parsers.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
