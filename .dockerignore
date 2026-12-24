@@ -1,5 +1,10 @@
 *
 !Cargo.toml
 !Cargo.lock
+!LICENSE
 !crates
 !data
+!web
+web/node_modules
+web/.svelte-kit
+web/build
