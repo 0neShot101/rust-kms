@@ -5,6 +5,7 @@ pub mod cli;
 mod error;
 mod identity;
 mod listener;
+pub mod logging;
 mod server;
 mod service;
 mod session;

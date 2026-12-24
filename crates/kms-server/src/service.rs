@@ -50,6 +50,8 @@ impl KmsService {
         store: Option<Store>,
     ) -> Result<Self> {
         let identity = Identity::load(options, &products, store.as_ref())?;
+        log::info!("hardware ID {:016X}", u64::from_be_bytes(identity.hwid));
+
         let config = KmsConfig {
             hwid: identity.hwid,
             client_count: options.client_count,

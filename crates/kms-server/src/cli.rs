@@ -5,11 +5,13 @@ use clap::Parser;
 use log::LevelFilter;
 
 use crate::identity;
+use crate::logging::parse_level;
 use crate::server::Limits;
 use crate::service::HostOptions;
 
 const RANDOM_HWID: &str = "RANDOM";
 const SECONDS_PER_DAY: u64 = 86_400;
+const BYTES_PER_MEGABYTE: u64 = 1_000_000;
 
 /// The protocol stores the ePID in 64 UTF-16 units, terminator included.
 const MAX_EPID_UNITS: usize = 63;
@@ -115,8 +117,37 @@ pub struct Args {
     pub max_per_address: u16,
 
     /// Log level: off, error, warn, info, debug or trace.
-    #[arg(short = 'V', long, default_value = "info", env = "KMS_LOG_LEVEL")]
+    #[arg(
+        short = 'V',
+        long,
+        alias = "loglevel",
+        default_value = "info",
+        value_parser = parse_level,
+        env = "KMS_LOG_LEVEL"
+    )]
     pub log_level: LevelFilter,
+
+    /// Also write the log to this file.
+    #[arg(
+        short = 'F',
+        long,
+        alias = "logfile",
+        value_name = "FILE",
+        env = "KMS_LOG_FILE"
+    )]
+    pub log_file: Option<PathBuf>,
+
+    /// Megabytes after which the log file starts over, keeping one old file.
+    #[arg(
+        short = 'S',
+        long,
+        alias = "logsize",
+        value_name = "MB",
+        value_parser = clap::value_parser!(u32).range(1..),
+        requires = "log_file",
+        env = "KMS_LOG_SIZE"
+    )]
+    pub log_size: Option<u32>,
 }
 
 impl Args {
@@ -124,6 +155,12 @@ impl Args {
         let extra = self.listen.iter().map(|(ip, port)| (ip.as_str(), *port));
 
         std::iter::once((self.ip.as_str(), self.port)).chain(extra)
+    }
+
+    /// Size in bytes at which the log file starts over.
+    pub fn log_limit(&self) -> Option<u64> {
+        self.log_size
+            .map(|megabytes| u64::from(megabytes) * BYTES_PER_MEGABYTE)
     }
 
     pub fn limits(&self) -> Limits {

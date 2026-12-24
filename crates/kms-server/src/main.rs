@@ -5,15 +5,16 @@ use std::process::ExitCode;
 use clap::Parser;
 use kms_core::ProductDatabase;
 use kms_server::cli::Args;
-use kms_server::{Error, KmsService, Result, Server};
+use kms_server::{Error, KmsService, Result, Server, logging};
 use kms_store::Store;
 
 #[tokio::main]
 async fn main() -> ExitCode {
     let args = Args::parse();
-    env_logger::Builder::new()
-        .filter_level(args.log_level)
-        .init();
+    if let Err(error) = logging::start(args.log_level, args.log_file.as_deref(), args.log_limit()) {
+        eprintln!("cannot open the log file: {error}");
+        return ExitCode::FAILURE;
+    }
 
     match run(&args).await {
         Ok(()) => ExitCode::SUCCESS,
