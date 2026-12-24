@@ -7,12 +7,15 @@ license.workspace = true
 description = "Async KMS v4/v5/v6 emulator server"
 
 [dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"], optional = true }
 clap = { version = "4.5", features = ["derive", "env"] }
 env_logger = "0.11"
 kms-core = { path = "../kms-core" }
 kms-store = { path = "../kms-store" }
 log = "0.4"
 rand = "0.8"
+rust-embed = { version = "8.14.0", features = ["mime-guess"], optional = true }
+serde = { version = "1.0.230", features = ["derive"], optional = true }
 socket2 = "0.5"
 thiserror = "2"
 tokio = { version = "1.40", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
@@ -22,3 +25,7 @@ workspace = true
 
 [dev-dependencies]
 kms-client = { path = "../kms-client" }
+
+[features]
+# Embeds the interface that `bun run build` leaves in web/build.
+web = ["dep:axum", "dep:rust-embed", "dep:serde"]

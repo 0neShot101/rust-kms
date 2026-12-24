@@ -35,7 +35,11 @@ impl Server {
     /// # Errors
     ///
     /// Fails when any address cannot be bound.
-    pub fn bind(addresses: &[SocketAddr], service: KmsService, limits: Limits) -> Result<Self> {
+    pub fn bind(
+        addresses: &[SocketAddr],
+        service: Arc<KmsService>,
+        limits: Limits,
+    ) -> Result<Self> {
         let listeners = addresses
             .iter()
             .map(|address| listener::bind(*address))
@@ -43,7 +47,7 @@ impl Server {
 
         Ok(Self {
             listeners,
-            service: Arc::new(service),
+            service,
             limits,
         })
     }

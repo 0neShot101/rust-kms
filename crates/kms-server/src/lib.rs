@@ -9,7 +9,10 @@ pub mod logging;
 mod server;
 mod service;
 mod session;
+#[cfg(feature = "web")]
+pub mod web;
 
 pub use error::{Error, Result};
+pub use listener::bind as listen;
 pub use server::{Limits, Server};
 pub use service::{HostOptions, KmsService};

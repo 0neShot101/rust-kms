@@ -9,7 +9,7 @@ use crate::error::{Error, Result};
 const BACKLOG: i32 = 128;
 
 /// Listens on `address`, falling back to IPv4 when `::` is unavailable.
-pub(crate) fn bind(address: SocketAddr) -> Result<TcpListener> {
+pub fn bind(address: SocketAddr) -> Result<TcpListener> {
     let result = match open(address) {
         Err(error) if is_ipv6_missing(address, &error) => {
             log::warn!("IPv6 is unavailable ({error}), listening on IPv4 only");

@@ -97,6 +97,18 @@ pub struct Args {
     #[arg(long, requires = "sqlite")]
     pub list_clients: bool,
 
+    /// Serve the web interface, on 127.0.0.1:8080 unless given another address.
+    #[cfg(feature = "web")]
+    #[arg(
+        long,
+        value_name = "IP:PORT",
+        num_args = 0..=1,
+        default_missing_value = "127.0.0.1:8080",
+        env = "KMS_WEB",
+        requires = "sqlite"
+    )]
+    pub web: Option<std::net::SocketAddr>,
+
     /// Seconds a connection may stay idle before it is closed.
     #[arg(
         short = 't',

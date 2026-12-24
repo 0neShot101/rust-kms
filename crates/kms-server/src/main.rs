@@ -1,6 +1,7 @@
 use std::net::SocketAddr;
 use std::path::Path;
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use clap::Parser;
 use kms_core::ProductDatabase;
@@ -32,20 +33,40 @@ async fn run(args: &Args) -> Result<()> {
 
     let store = args.sqlite.as_deref().map(Store::open).transpose()?;
     let service = KmsService::new(&args.host_options(), ProductDatabase::bundled()?, store)?;
+    let service = Arc::new(service);
 
     let mut addresses = Vec::new();
     for (host, port) in args.endpoints() {
         addresses.push(resolve(host, port).await?);
     }
 
-    let server = Server::bind(&addresses, service, args.limits())?;
+    let server = Server::bind(&addresses, Arc::clone(&service), args.limits())?;
     for address in server.local_addresses()? {
         log::info!("listening on {address}");
     }
 
-    server.run(shutdown_signal()).await?;
+    tokio::select! {
+        result = server.run(shutdown_signal()) => result?,
+        result = serve_web(args, service) => result?,
+    }
     log::info!("stopped");
     Ok(())
+}
+
+#[cfg(feature = "web")]
+async fn serve_web(args: &Args, service: Arc<KmsService>) -> Result<()> {
+    let Some(address) = args.web else {
+        return std::future::pending().await;
+    };
+
+    let listener = kms_server::listen(address)?;
+    log::info!("web interface on http://{address}");
+    kms_server::web::serve(listener, service).await
+}
+
+#[cfg(not(feature = "web"))]
+async fn serve_web(_args: &Args, _service: Arc<KmsService>) -> Result<()> {
+    std::future::pending().await
 }
 
 fn print_clients(path: &Path) -> Result<()> {

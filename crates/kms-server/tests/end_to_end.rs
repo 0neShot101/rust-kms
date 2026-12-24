@@ -2,6 +2,7 @@
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
 use kms_core::rpc::{self, Request};
@@ -49,7 +50,7 @@ impl TestServer {
 
     fn launch(ip: &str, limits: Limits, options: &HostOptions, store: Option<Store>) -> Self {
         let products = ProductDatabase::bundled().unwrap();
-        let service = KmsService::new(options, products, store).unwrap();
+        let service = Arc::new(KmsService::new(options, products, store).unwrap());
 
         let address = SocketAddr::new(ip.parse().unwrap(), 0);
         let server = Server::bind(&[address], service, limits).unwrap();

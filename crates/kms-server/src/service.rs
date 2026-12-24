@@ -3,7 +3,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use kms_core::{KmsConfig, KmsRequest, KmsVersion, ProductDatabase, build_response, parse_request};
-use kms_store::{Activation, Store};
+use kms_store::{Activation, Client, Store};
 
 use crate::error::Result;
 use crate::identity::Identity;
@@ -66,6 +66,26 @@ impl KmsService {
             store: store.map(Mutex::new),
             client_lifetime: options.client_lifetime,
         })
+    }
+
+    pub fn products(&self) -> &ProductDatabase {
+        &self.products
+    }
+
+    /// Lists recorded clients, most recent first, or none without a database.
+    ///
+    /// Blocks on the database, so async callers must use a blocking thread.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the database cannot be read.
+    pub fn clients(&self) -> Result<Vec<Client>> {
+        let Some(store) = &self.store else {
+            return Ok(Vec::new());
+        };
+
+        let store = store.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(store.clients()?)
     }
 
     /// Blocks on the database, so async callers must use a blocking thread.
